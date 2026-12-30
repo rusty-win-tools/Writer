@@ -1,0 +1,62 @@
+![Rusty Writer](docs/images/banner.svg)
+
+# Writer
+
+Writer is a local Markdown editor for assembling multiple documents and audience-specific editions from a shared library. [Download Writer for Windows](https://github.com/rusty-win-tools/Writer/releases/latest), extract the ZIP, and run `Writer.exe`. No account or server is needed.
+
+## Example: two editions of a workshop invitation
+
+1. In **Documents**, choose **+ Document** and name it `Workshop`. Use **Write part** to create `Welcome` with key `welcome`. Leave **Also append** checked. Write:
+
+   ```md
+   # Garden workshop
+
+   See you on Saturday at **{{>location}}**.
+   ```
+
+2. In **Fragments**, make `Location` with key `location` and text `Oak Hall`. Don't append it: the welcome already links to it. Create a third fragment, `Parking`, containing `Parking is behind the hall.` and append that one.
+3. **Documents** lists the reading order. The arrows move parts; replace changes one reference; remove detaches just that occurrence. The same key can appear repeatedly and in other documents. Opening a row edits the referenced fragment, not a private copy.
+4. In **Editions**, create `Remote`. Open `Location`, choose **Customize** and enter `the video room`. In this edition choose **Omit** for `Parking`. Create a second edition `In person` and leave both fragments shared.
+5. In **Publish**, switch between editions. Remote now says “See you on Saturday at **the video room**.” with no parking paragraph. In person still uses Oak Hall and includes parking. Editing `Welcome` in **Shared** affects both editions. **Revert** removes a variant, restoring inheritance.
+
+## References, proof and export
+
+- Keys are permanent (1–48 lowercase ASCII letters, digits or hyphens). Renaming a fragment changes its label, not its references. **Insert link** inserts `{{>key}}` at the cursor. Click the key to copy the token; **Uses** lists direct references across documents and variants.
+- References expand recursively, including inside code and imported Markdown. Use `\{{>key}}` for a literal token. Spaces around the key are allowed. Keys never read files or URLs. Empty variants omit text; a customized variant is independent of subsequent shared edits.
+- Each document uses the same ordered list for every edition. **Publish** validates the selected document and edition, including nested references. Missing keys, malformed tokens, cycles, empty output and expansion limits block that proof and export, but not saving drafts. Other documents or unused fragments aren't checked by this proof.
+- Nonempty parts are joined with two LF characters, preserving their existing whitespace. The title is metadata, not an extra Markdown heading. **Read** approximates formatting; large reading samples stop around 48 KB or 400 blocks. The paged **Markdown** and **HTML source** views show actual output. Review expanded content before sharing, especially after importing unfamiliar files.
+- Export to a **new** `.md`/`.markdown` or `.html`/`.htm` file. Writer refuses an existing filename even if Windows offers to replace it. Markdown is plain UTF-8, including any raw HTML you wrote. **Save source** exports a fragment without expansion. Exported documents are flattened; use a library backup to preserve links and variants.
+- HTML uses CommonMark plus tables, strikethrough and task lists. It escapes embedded HTML, substitutes image descriptions and restricts link targets to HTTP(S), `mailto:` and anchors. Other destinations become inert anchors. Writer doesn't fetch assets or follow links. External Markdown viewers may treat your source differently.
+
+## Local files and recovery
+
+**Import Markdown** or drop up to 64 UTF-8 `.md`/`.markdown` files. An initial UTF-8 BOM is removed. Check the proposed keys (collisions get numbered suffixes) and choose fragments only, a new document, or append in the displayed order. A failed batch adds nothing. Originals are never synchronized or rewritten.
+
+The active library autosaves in `%LOCALAPPDATA%\Writer\library.json`; appearance and session lock files also live there. **Back up** writes a versioned, readable JSON `.writer` file including **all** source text. **Restore** or drop one `.writer` file to validate it and review counts before replacing the active library. A nonempty prior library is backed up as `Previous-*.writer` in that same local folder. No encryption, cloud synchronization or telemetry is included. Backups remain until you remove them. Don't edit the active file while Writer is running.
+
+If a save fails, retry or use **Back up** before exiting. If the active file is unreadable, Writer won't overwrite it: move it aside, choose **Try again**, then restore a known-good backup.
+
+Limits per library: 128 documents (512 parts each), 1,024 fragments, 24 named editions, 65,536 characters per source and 4 MiB total source text. Proofs allow 48 nested levels, 8,192 expansions and 2 MiB assembled Markdown; HTML output is limited to about 16 MiB.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+1 / 2 / 3 / 4 | Documents / Fragments / Editions / Publish |
+| Ctrl+N / Ctrl+Shift+N | New document / fragment |
+| Ctrl+I / Ctrl+S / Ctrl+P | Import / save locally / proof |
+| Ctrl+F / Ctrl+K | Find fragments / insert reference when editing |
+| Ctrl+B | Toggle compact sidebar |
+| Tab, Shift+Tab, Enter, Escape | Navigate controls, activate, dismiss dialogs |
+
+## Build
+
+Use stable Rust (MSVC), Visual Studio C++ Build Tools and a Windows SDK with the resource compiler. The repository includes `pulse_ui` (egui/eframe); Cargo resolves the locked Rust dependencies including pulldown-cmark, Serde and rfd. No browser runtime is required.
+
+```powershell
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+.\release.ps1
+```
+
+For another supported Windows target install the corresponding Rust MSVC target and build tools, then use `.\release.ps1 -Architecture arm64` or `-Architecture x64`.
