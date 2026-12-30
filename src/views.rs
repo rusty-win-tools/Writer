@@ -87,8 +87,8 @@ impl Writer {
                     "Assemble a document from reusable parts",
                     "Start a document and add fragments, or drop Markdown files here to import copies.",
                 );
-                ui.columns(2, |cols| {
-                    pulse_ui::panel(&mut cols[0], t, |ui| {
+                pulse_ui::card_row(ui, t, 2, |cols| {
+                    cols[0].scope(|ui| {
                         ui.label(section("Write once"));
                         ui.label(small(t, "Reuse an introduction or sign-off. Edit it once to update every reference."));
                         let label = format!("Fragments  ·  {}", self.lib.fragments.len());
@@ -96,7 +96,7 @@ impl Writer {
                             self.sel.page = FRAGMENTS;
                         }
                     });
-                    pulse_ui::panel(&mut cols[1], t, |ui| {
+                    cols[1].scope(|ui| {
                         ui.label(section("Vary by audience"));
                         ui.label(small(t, "Use shared text by default. Change or omit individual passages in a named edition."));
                         if ui.button("Create edition").clicked() {
