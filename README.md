@@ -73,6 +73,13 @@ Limits per library: 128 documents (512 parts each), 1,024 fragments, 24 named ed
 | Ctrl+B | Toggle compact sidebar |
 | Tab, Shift+Tab, Enter, Escape | Navigate controls, activate, dismiss dialogs |
 
+## App updates
+
+**App updates > Check for updates** compares this copy with the latest stable release on GitHub.
+Turn on **Check automatically** for daily checks while the app is open and an in-app notice for each new version.
+Checks are optional and off by default. They request only this app's public release address, never upload
+your files or install anything. Check preferences and results are saved locally.
+
 ## Worksets and offline guide
 
 Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
