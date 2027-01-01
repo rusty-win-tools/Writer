@@ -47,7 +47,7 @@ public sealed partial class MainWindow
         {
             if (paths.Length != 1) throw new InvalidOperationException("Review one Writer backup at a time, separately from Markdown.");
             var reviewed = await CallAsync(new { op = "inspect", path = paths[0] });
-            if (!await ConfirmAsync("Replace this preview library?",
+            if (!await ConfirmAsync("Replace the local library?",
                 $"{paths[0]}\n{Counts(reviewed)}\nA non-empty previous library will be backed up before replacement.", "Restore"))
             {
                 await CallAsync(new { op = "cancelReview" });
@@ -63,17 +63,20 @@ public sealed partial class MainWindow
         }
 
         var result = await CallAsync(new { op = "reviewImport", paths });
-        var queue = new ListView { MaxHeight = 190 };
+        var queue = new ListView { MaxHeight = 220, ItemContainerStyle = StyleFor("ResultItem") };
         AutomationProperties.SetName(queue, "Files in import order");
         foreach (var row in result.GetProperty("rows").EnumerateArray())
         {
-            string hint = row.GetProperty("links").GetBoolean() ? "  ·  Contains references" : "";
+            var details = FragmentLabel(row.GetProperty("title").ToString(), row.GetProperty("key").ToString());
+            if (row.GetProperty("links").GetBoolean()) details.Children.Add(Hint("Contains references"));
+            var size = RustyUi.Cell($"{row.GetProperty("bytes").GetInt32() / 1024.0:N1} KiB", numeric: true, muted: true);
             var item = new ListViewItem
             {
-                Tag = queue.Items.Count, Padding = new Thickness(6), HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Content = Layout(-1, Label(row.GetProperty("title").ToString()),
-                    Caption($"{row.GetProperty("key")}   ·   {row.GetProperty("bytes").GetInt32() / 1024.0:N1} KiB{hint}"),
-                    Caption(row.GetProperty("sample").ToString().ReplaceLineEndings(" ")))
+                Tag = queue.Items.Count, Content = new StackPanel { Spacing = 3, Children =
+                {
+                    RustyUi.Cells((details, 3), (size, 1)),
+                    RustyUi.Cell(row.GetProperty("sample").ToString().ReplaceLineEndings(" "), muted: true)
+                } }
             };
             ToolTipService.SetToolTip(item, paths[queue.Items.Count]);
             queue.Items.Add(item);
@@ -82,6 +85,13 @@ public sealed partial class MainWindow
         Button Move(string label, int step)
         {
             var button = new Button { Content = label };
+            void Update()
+            {
+                int i = queue.SelectedIndex;
+                button.IsEnabled = i >= 0 && i + step >= 0 && i + step < queue.Items.Count && queue.Items.Count > 1;
+            }
+            Update();
+            queue.SelectionChanged += (_, _) => Update();
             button.Click += (_, _) =>
             {
                 int i = queue.SelectedIndex;
@@ -95,6 +105,7 @@ public sealed partial class MainWindow
             return button;
         }
         var mode = Picker("Import destination");
+        mode.Header = "Destination";
         mode.Items.Add("Fragments only");
         mode.Items.Add("Create a new document");
         if (doc != null) mode.Items.Add($"Append to {doc}");
@@ -102,12 +113,9 @@ public sealed partial class MainWindow
         var name = new TextBox { PlaceholderText = "New document name", MaxLength = 80, Visibility = Visibility.Collapsed };
         AutomationProperties.SetName(name, "New document name");
         mode.SelectionChanged += (_, _) => name.Visibility = ShowIf(mode.SelectedIndex == 1);
-        var form = Layout(-1, new TextBlock
-        {
-            Text = "Check keys and order. References can include existing library text in the proof. The originals stay unchanged.",
-            TextWrapping = TextWrapping.Wrap
-        }, queue, Bar(Move("Up", -1), Move("Down", 1), Move("Exclude", 0)), mode, name);
-        if (!await DialogAsync("Review Markdown import", form, "Import"))
+        var form = Layout(-1, Hint("Check keys and order. References can include existing library text in the proof. The originals stay unchanged."),
+            queue, RustyUi.Toolbar(Move("Up", -1), Move("Down", 1), Move("Exclude", 0)), mode, name);
+        if (!await DialogAsync("Review Markdown import", new ScrollViewer { Content = form, MaxHeight = 450 }, "Import"))
         {
             await CallAsync(new { op = "cancelReview" });
             return;
